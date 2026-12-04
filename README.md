@@ -9,6 +9,7 @@ Alle Tools laufen unter Windows PowerShell 5.1 und PowerShell 7 und brauchen kei
 | Tool | Zweck |
 |------|-------|
 | [vlan-bulk](tools/vlan-bulk/) | Viele VLAN-Interfaces aus einer CSV anlegen, fehlende Zonen optional mit anlegen |
+| [rule-bulk](tools/rule-bulk/) | Netzwerkobjekte, Dienste und Firewall-Regeln aus CSVs anlegen, z. B. ein Grundregelwerk |
 
 ## Aufbau
 
@@ -19,7 +20,8 @@ SophosXGS/
 │       └── XgsApi.psm1
 └── tools/
     ├── _template/         Vorlage für neue Tools
-    └── vlan-bulk/         Je Tool ein Ordner mit Skript, README und Beispieldaten
+    ├── rule-bulk/         Je Tool ein Ordner mit Skript, README und Beispieldaten
+    └── vlan-bulk/
 ```
 
 Jedes Tool liegt in einem eigenen Ordner unter `tools/` und bindet das gemeinsame Modul über einen relativen Pfad ein. Laufzeitdaten (`output/`, `logs/`) entstehen im jeweiligen Tool-Ordner und werden nicht eingecheckt.

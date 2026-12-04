@@ -1,0 +1,6 @@
+Name;Type;Address;Netmask
+NET-Server;Network;10.10.10.0;24
+NET-Clients;Network;10.10.20.0;255.255.255.0
+NET-Drucker;Network;10.10.40.0;/24
+HOST-DC01;IP;10.10.10.10;
+RANGE-Admin-PCs;Range;10.10.20.200-10.10.20.220;

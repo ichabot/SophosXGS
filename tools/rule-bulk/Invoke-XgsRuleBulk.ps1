@@ -551,14 +551,14 @@ function New-HostXml {
     $n = ConvertTo-XgsXmlText $h.Name
     $d = ConvertTo-XgsXmlText $h.Description
     if ($h.Type -eq 'Group') {
-        return "    <IPHostGroup transactionid=`"$n`">`n      <Name>$n</Name>`n      <IPFamily>IPv4</IPFamily>`n      <Description>$d</Description>`n$(New-ListXml 'HostList' 'Host' $h.Members)`n    </IPHostGroup>"
+        return "    <IPHostGroup transactionid=`"$n`">`n      <Name>$n</Name>`n      <Description>$d</Description>`n$(New-ListXml 'HostList' 'Host' $h.Members)`n      <IPFamily>IPv4</IPFamily>`n    </IPHostGroup>"
     }
     $body = switch ($h.Type) {
         'IP'      { "      <HostType>IP</HostType>`n      <IPAddress>$($h.Address)</IPAddress>" }
         'Network' { "      <HostType>Network</HostType>`n      <IPAddress>$($h.Address)</IPAddress>`n      <Subnet>$($h.Netmask)</Subnet>" }
         'Range'   { "      <HostType>IPRange</HostType>`n      <StartIPAddress>$($h.Start)</StartIPAddress>`n      <EndIPAddress>$($h.End)</EndIPAddress>" }
     }
-    return "    <IPHost transactionid=`"$n`">`n      <Name>$n</Name>`n      <IPFamily>IPv4</IPFamily>`n      <Description>$d</Description>`n$body`n    </IPHost>"
+    return "    <IPHost transactionid=`"$n`">`n      <Name>$n</Name>`n      <Description>$d</Description>`n      <IPFamily>IPv4</IPFamily>`n$body`n    </IPHost>"
 }
 
 function New-ServiceXml {
@@ -586,15 +586,17 @@ function New-RuleXml {
     $head.Add('      <IPFamily>IPv4</IPFamily>')
     $head.Add("      <Status>$($r.Status)</Status>")
     $head.Add("      <Position>$Pos</Position>")
-    if ($Pos -eq 'After') { $head.Add("      <After>`n        <Name>$(ConvertTo-XgsXmlText $Anchor)</Name>`n      </After>") }
     $head.Add('      <PolicyType>Network</PolicyType>')
+    if ($Pos -eq 'After') { $head.Add("      <After>`n        <Name>$(ConvertTo-XgsXmlText $Anchor)</Name>`n      </After>") }
     $head.Add('      <NetworkPolicy>')
     $np = New-Object System.Collections.Generic.List[string]
     $np.Add("        <Action>$($r.Action)</Action>")
     $np.Add("        <LogTraffic>$($r.Log)</LogTraffic>")
-    foreach ($x in @((New-ListXml 'SourceZones' 'Zone' $r.SrcZones '        '), (New-ListXml 'SourceNetworks' 'Network' $r.SrcNets '        '), (New-ListXml 'Services' 'Service' $r.Services '        '))) { if ($x) { $np.Add($x) } }
+    $np.Add('        <SkipLocalDestined>Disable</SkipLocalDestined>')
+    # Reihenfolge wie im Export von SFOS 22.0
+    foreach ($x in @((New-ListXml 'SourceZones' 'Zone' $r.SrcZones '        '), (New-ListXml 'DestinationZones' 'Zone' $r.DstZones '        '))) { if ($x) { $np.Add($x) } }
     $np.Add('        <Schedule>All The Time</Schedule>')
-    foreach ($x in @((New-ListXml 'DestinationZones' 'Zone' $r.DstZones '        '), (New-ListXml 'DestinationNetworks' 'Network' $r.DstNets '        '))) { if ($x) { $np.Add($x) } }
+    foreach ($x in @((New-ListXml 'SourceNetworks' 'Network' $r.SrcNets '        '), (New-ListXml 'Services' 'Service' $r.Services '        '), (New-ListXml 'DestinationNetworks' 'Network' $r.DstNets '        '))) { if ($x) { $np.Add($x) } }
     if ($r.WebFilter -ne '') { $np.Add("        <WebFilter>$(ConvertTo-XgsXmlText $r.WebFilter)</WebFilter>") }
     if ($r.IPS -ne '')       { $np.Add("        <IntrusionPrevention>$(ConvertTo-XgsXmlText $r.IPS)</IntrusionPrevention>") }
     return (($head -join "`n") + "`n" + ($np -join "`n") + "`n      </NetworkPolicy>`n    </FirewallRule>")

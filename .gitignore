@@ -6,6 +6,11 @@
 *.csv
 !*.example.csv
 
+# Echte Regelwerk-Matrizen: nur *.example.xlsx werden eingecheckt
+*.xlsx
+!*.example.xlsx
+~$*.xlsx
+
 # Lokale Credentials / Notizen
 *.cred.xml
 *.local.*

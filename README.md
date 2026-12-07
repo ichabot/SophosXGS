@@ -9,7 +9,7 @@ Alle Tools laufen unter Windows PowerShell 5.1 und PowerShell 7 und brauchen kei
 | Tool | Zweck |
 |------|-------|
 | [vlan-bulk](tools/vlan-bulk/) | Viele VLAN-Interfaces aus einer CSV anlegen, fehlende Zonen optional mit anlegen |
-| [rule-bulk](tools/rule-bulk/) | Netzwerkobjekte, Dienste und Firewall-Regeln aus CSVs anlegen, z. B. ein Grundregelwerk |
+| [rule-bulk](tools/rule-bulk/) | Objekte, Gruppen, Dienste, Regeln und Regelgruppen aus einer Regelwerk-Matrix (Excel) oder aus CSVs anlegen |
 
 ## Aufbau
 

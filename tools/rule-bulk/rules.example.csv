@@ -1,6 +1,6 @@
-Name;Action;SourceZones;SourceNetworks;DestinationZones;DestinationNetworks;Services;Log;Status;WebFilter;IPS;Description
-B01 Administration;Accept;LAN;RANGE-Admin-PCs;LAN;NET-Server,NET-Drucker;SVC-Admin;Enable;Enable;;;Admin-PCs duerfen Server und Drucker verwalten
-B02 AD-Dienste;Accept;LAN;NET-Clients,NET-Server;LAN;HOST-DC01;SVC-AD-Client;Enable;Enable;;;Anmeldung, DNS, Zeit, Gruppenrichtlinien
-B03 Drucken;Accept;LAN;NET-Server;LAN;NET-Drucker;SVC-Print;Enable;Enable;;;Druckserver zu den Druckern
-B04 Internet Clients;Accept;LAN;NET-Clients;WAN;;HTTP,HTTPS;Enable;Enable;;;Webzugriff, Webfilter/IPS in der Spalte eintragen
-B99 Rest verwerfen;Drop;LAN;NET-Clients,NET-Drucker,NET-Server;;;;Enable;Enable;;;Alles Uebrige verwerfen und protokollieren
+Name;Action;SourceZones;SourceNetworks;DestinationZones;DestinationNetworks;Services;Log;Status;WebFilter;IPS;Description;RuleGroup
+B01 Administration;Accept;LAN;RANGE-Admin-PCs;LAN;NET-Server,NET-Drucker;SVC-Admin;Enable;Enable;;;Admin-PCs duerfen Server und Drucker verwalten;Basis-Admin
+B02 AD-Dienste;Accept;LAN;NET-Clients,NET-Server;LAN;HOST-DC01;SVC-AD-Client;Enable;Enable;;;Anmeldung, DNS, Zeit, Gruppenrichtlinien;Basis-Intern
+B03 Drucken;Accept;LAN;NET-Server;LAN;NET-Drucker;SVC-Print;Enable;Enable;;;Druckserver zu den Druckern;Basis-Intern
+B04 Internet Clients;Accept;LAN;NET-Clients;WAN;;HTTP,HTTPS;Enable;Enable;;;Webzugriff, Webfilter/IPS in der Spalte eintragen;Basis-Internet
+B99 Rest verwerfen;Drop;LAN;NET-Clients,NET-Drucker,NET-Server;;;;Enable;Enable;;;Alles Uebrige verwerfen und protokollieren;Basis-Abschluss

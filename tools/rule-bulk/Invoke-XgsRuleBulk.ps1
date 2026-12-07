@@ -72,6 +72,13 @@
 .PARAMETER RuleGroup
     Regelgruppe fuer alle Regeln, die keine eigene Regelgruppe angeben.
 
+.PARAMETER IncludeGroup
+    Nur Regeln dieser Regelgruppen anlegen (Platzhalter * erlaubt), z. B. 'GRP-VSNFD'.
+    Objekte und Dienste werden immer vollstaendig angelegt.
+
+.PARAMETER ExcludeGroup
+    Regeln dieser Regelgruppen auslassen (Platzhalter * erlaubt).
+
 .PARAMETER AllDisabled
     Alle Regeln deaktiviert anlegen. Zum gefahrlosen Ausrollen: erst in der GUI pruefen,
     dann einschalten.
@@ -93,6 +100,12 @@
     .\Invoke-XgsRuleBulk.ps1 -Firewall 192.168.1.1 -SkipCertificateCheck -Matrix .\Regelwerk.xlsx -AllDisabled
 
 .EXAMPLE
+    .\Invoke-XgsRuleBulk.ps1 -Firewall 192.168.1.1 -SkipCertificateCheck -Matrix .\Regelwerk.xlsx -IncludeGroup 'GRP-Sperre' -Position Top
+    .\Invoke-XgsRuleBulk.ps1 -Firewall 192.168.1.1 -SkipCertificateCheck -Matrix .\Regelwerk.xlsx -ExcludeGroup 'GRP-Sperre' -Position Bottom -AllDisabled
+
+    Sperrregeln aktiv ganz oben, alles andere deaktiviert unter den Bestand.
+
+.EXAMPLE
     .\Invoke-XgsRuleBulk.ps1 -Firewall 192.168.1.1 -SkipCertificateCheck -RuleGroup 'Basis' -AllDisabled
 #>
 [CmdletBinding()]
@@ -109,6 +122,8 @@ param(
     [ValidateSet('Top', 'Bottom')][string]$Position = 'Top',
     [string]$AfterRule,
     [string]$RuleGroup,
+    [string[]]$IncludeGroup,
+    [string[]]$ExcludeGroup,
     [switch]$AllDisabled,
     [ValidateRange(1, 100)][int]$BatchSize = 20,
     [switch]$SkipCertificateCheck,
@@ -699,6 +714,16 @@ if (-not $DumpExisting) {
     $plainSvcs  = @($model.Services | Where-Object Type -ne 'Group')
     $svcGroups  = @($model.Services | Where-Object Type -eq 'Group')
     $rules      = @(Get-RuleOrder $model.Rules)
+    if ($IncludeGroup -or $ExcludeGroup) {
+        $all   = $rules.Count
+        $rules = @($rules | Where-Object {
+                $g = $_.Group
+                (-not $IncludeGroup -or @($IncludeGroup | Where-Object { $g -like $_ }).Count -gt 0) -and
+                (-not $ExcludeGroup -or @($ExcludeGroup | Where-Object { $g -like $_ }).Count -eq 0)
+            })
+        Write-XgsLog "Regelgruppen-Filter: $($rules.Count) von $all Regel(n) ausgewaehlt"
+        if ($rules.Count -eq 0) { throw 'Der Regelgruppen-Filter trifft keine Regel.' }
+    }
     if ($model.Hosts.Count + $model.Services.Count + $rules.Count -eq 0) { Write-XgsLog 'Die Eingaben enthalten keine Eintraege.' 'WARN'; return }
     Write-XgsLog ("Eingaben geprueft: {0} Netzobjekt(e), {1} Hostgruppe(n), {2} Dienst(e), {3} Dienstgruppe(n), {4} Regel(n)" -f `
             $plainHosts.Count, $hostGroups.Count, $plainSvcs.Count, $svcGroups.Count, $rules.Count) 'OK'

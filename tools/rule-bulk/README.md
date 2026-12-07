@@ -68,6 +68,7 @@ Die drei `*.example.csv` kopieren und befüllen (Excel speichert mit `;`). Jede 
 - Die Regeln werden nach Regelgruppe gebündelt, in der Reihenfolge, in der die Gruppen zum ersten Mal vorkommen. Innerhalb einer Gruppe gilt die Reihenfolge der Eingabe.
 - Die erste Regel kommt an `-Position` (`Top` oder `Bottom`) bzw. hinter `-AfterRule`, jede weitere direkt hinter die vorige.
 - Endet eine Gruppe nicht mit einer Drop-/Reject-Regel, gibt das Tool eine Warnung aus.
+- Bestehendes Regelwerk behalten und Neues darunter: `-Position Bottom -AllDisabled`. Sperrregeln, die vor dem Bestand greifen müssen, in einem eigenen Lauf mit `-IncludeGroup <Gruppe> -Position Top` anlegen und im zweiten Lauf mit `-ExcludeGroup <Gruppe>` auslassen.
 - Existiert eine Regelgruppe schon, ergänzt das Tool nur die fehlenden Regeln. Jede neue Regel landet direkt hinter ihrem Vorgänger aus der Eingabe, also vor der Cleanup-Regel der Gruppe. Bestehende Mitglieder bleiben unverändert. So lassen sich später freigegebene Zeilen der Matrix einfach mit einem neuen Lauf nachziehen.
 
 ## Parameter
@@ -84,6 +85,8 @@ Die drei `*.example.csv` kopieren und befüllen (Excel speichert mit `;`). Jede 
 | `-Position` | `Top` (Standard) oder `Bottom` |
 | `-AfterRule` | Name einer bestehenden Regel, hinter der eingefügt wird |
 | `-RuleGroup` | Regelgruppe für Regeln ohne eigene Angabe |
+| `-IncludeGroup` | Nur Regeln dieser Regelgruppen anlegen (Platzhalter `*`). Objekte und Dienste kommen immer vollständig |
+| `-ExcludeGroup` | Regeln dieser Regelgruppen auslassen (Platzhalter `*`) |
 | `-AllDisabled` | Alle Regeln deaktiviert anlegen |
 | `-BatchSize` | Objekte pro Request (Standard 20). Regeln gehen immer einzeln |
 | `-SkipCertificateCheck` | Selbstsigniertes Admin-Zertifikat akzeptieren |

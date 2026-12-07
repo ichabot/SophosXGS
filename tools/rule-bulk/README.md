@@ -4,7 +4,7 @@ Legt Netzwerkobjekte, Hostgruppen, Dienste, Dienstgruppen, Firewall-Regeln und R
 
 Voraussetzungen auf der Firewall: siehe [Haupt-README](../../README.md#voraussetzungen-auf-der-firewall).
 
-Das Tool legt nur an. Bestehende Objekte, Regeln und Regelgruppen ändert oder löscht es nie.
+Das Tool legt nur an und löscht nie etwas. Einzige Änderung an Bestehendem: Eine vorhandene Regelgruppe wird um neue Regeln derselben Gruppe ergänzt.
 
 ## Matrix-Modus (empfohlen)
 
@@ -68,7 +68,7 @@ Die drei `*.example.csv` kopieren und befüllen (Excel speichert mit `;`). Jede 
 - Die Regeln werden nach Regelgruppe gebündelt, in der Reihenfolge, in der die Gruppen zum ersten Mal vorkommen. Innerhalb einer Gruppe gilt die Reihenfolge der Eingabe.
 - Die erste Regel kommt an `-Position` (`Top` oder `Bottom`) bzw. hinter `-AfterRule`, jede weitere direkt hinter die vorige.
 - Endet eine Gruppe nicht mit einer Drop-/Reject-Regel, gibt das Tool eine Warnung aus.
-- Eine Regelgruppe wird nur neu angelegt. Existiert sie schon und kämen neue Regeln hinzu, bricht die Vorabprüfung ab.
+- Existiert eine Regelgruppe schon, ergänzt das Tool nur die fehlenden Regeln. Jede neue Regel landet direkt hinter ihrem Vorgänger aus der Eingabe, also vor der Cleanup-Regel der Gruppe. Bestehende Mitglieder bleiben unverändert. So lassen sich später freigegebene Zeilen der Matrix einfach mit einem neuen Lauf nachziehen.
 
 ## Parameter
 

@@ -27,7 +27,8 @@
          gebuendelt nach Regelgruppe.
 
     Vorhandenes mit gleichem Namen (und bei Objekten gleichem Inhalt) wird uebersprungen.
-    Ein erneuter Lauf ist daher unkritisch. Das Skript aendert und loescht nie Bestehendes.
+    Ein erneuter Lauf ist daher unkritisch. Das Skript loescht nie etwas. Einzige Aenderung an
+    Bestehendem: Eine vorhandene Regelgruppe wird um neue Regeln derselben Gruppe ergaenzt.
 
     Mit -DryRun wird keine Verbindung aufgebaut. Das Skript prueft nur die Eingaben und
     schreibt die erzeugten Request-XMLs (ohne Zugangsdaten) nach .\output.
@@ -600,9 +601,27 @@ function New-RuleXml {
 }
 
 function New-RuleGroupXml {
-    param([string]$Name, [string[]]$Rules)
+    param([string]$Name, [string[]]$Rules, [string]$Description = 'Angelegt per Invoke-XgsRuleBulk')
     $n = ConvertTo-XgsXmlText $Name
-    return "    <FirewallRuleGroup transactionid=`"$n`">`n      <Name>$n</Name>`n      <Description>Angelegt per Invoke-XgsRuleBulk</Description>`n$(New-ListXml 'SecurityPolicyList' 'SecurityPolicy' $Rules)`n      <Policytype>Any</Policytype>`n    </FirewallRuleGroup>"
+    return "    <FirewallRuleGroup transactionid=`"$n`">`n      <Name>$n</Name>`n      <Description>$(ConvertTo-XgsXmlText $Description)</Description>`n$(New-ListXml 'SecurityPolicyList' 'SecurityPolicy' $Rules)`n      <Policytype>Any</Policytype>`n    </FirewallRuleGroup>"
+}
+
+function Merge-RuleGroupList {
+    # Bestehende Mitgliederliste einer Regelgruppe um neue Regeln ergaenzen.
+    # Jede neue Regel kommt direkt hinter ihren Vorgaenger aus der Eingabe, ohne Vorgaenger an den Anfang.
+    # Bestehende Mitglieder behalten ihre Reihenfolge.
+    param([string[]]$Current, [string[]]$Wanted)
+    $list = New-Object System.Collections.Generic.List[string]
+    foreach ($c in $Current) { $list.Add($c) }
+    $prev = $null
+    foreach ($w in $Wanted) {
+        if (-not $list.Contains($w)) {
+            $idx = if ($prev) { $list.IndexOf($prev) + 1 } else { 0 }
+            $list.Insert($idx, $w)
+        }
+        $prev = $w
+    }
+    return , $list.ToArray()
 }
 
 function Get-RuleOrder {
@@ -785,12 +804,6 @@ try {
         }
         $todo[$job.Key] = @{ Tag = $job.Tag; Items = $list.ToArray() }
     }
-    foreach ($g in ($rules | Where-Object { $_.Group } | Group-Object Group)) {
-        if ($fw.FirewallRuleGroup.ContainsKey($g.Name)) {
-            $missing = @($g.Group | Where-Object { -not $fw.FirewallRule.ContainsKey($_.Name) })
-            if ($missing.Count) { $problems.Add("Regelgruppe '$($g.Name)' existiert bereits, enthaelt aber $($missing.Count) neue Regel(n). Das Tool aendert keine bestehende Gruppe.") }
-        }
-    }
     if ($problems.Count -gt 0) {
         $problems | ForEach-Object { Write-XgsLog $_ 'ERROR' }
         throw "Vorabpruefung: $($problems.Count) Problem(e). Es wurde nichts geaendert."
@@ -847,14 +860,27 @@ try {
     # ----- Regelgruppen --------------------------------------------------------
     if (-not $ruleFailed) {
         foreach ($g in ($rules | Where-Object { $_.Group } | Group-Object Group)) {
+            $wanted = @($g.Group | ForEach-Object { $_.Name })
             if ($fw.FirewallRuleGroup.ContainsKey($g.Name)) {
-                & $addResult 'Regelgruppe' $g.Name 'SKIP' 'existiert bereits'
-                Write-XgsLog "Regelgruppe '$($g.Name)' existiert bereits, uebersprungen" 'WARN'
-                continue
+                # Bestehende Gruppe: nur fehlende Regeln ergaenzen, nichts entfernen
+                $node    = $fw.FirewallRuleGroup[$g.Name]
+                $current = @($node.SelectNodes('SecurityPolicyList/SecurityPolicy') | ForEach-Object { $_.InnerText.Trim() })
+                $merged  = Merge-RuleGroupList $current $wanted
+                if ($merged.Count -eq $current.Count) {
+                    & $addResult 'Regelgruppe' $g.Name 'SKIP' 'existiert bereits, vollstaendig'
+                    Write-XgsLog "Regelgruppe '$($g.Name)' existiert bereits und enthaelt alle Regeln, uebersprungen" 'WARN'
+                    continue
+                }
+                $item = [pscustomobject]@{ Key = $g.Name; Xml = (New-RuleGroupXml $g.Name $merged (Get-NodeText $node 'Description')) }
+                $res  = @(Set-XgsObject -Tag FirewallRuleGroup -Items @($item) -Operation update -BatchSize 1)[0]
+                $what = "um $($merged.Count - $current.Count) Regel(n) ergaenzt"
             }
-            $item = [pscustomobject]@{ Key = $g.Name; Xml = (New-RuleGroupXml $g.Name @($g.Group | ForEach-Object { $_.Name })) }
-            $res  = @(Set-XgsObject -Tag FirewallRuleGroup -Items @($item) -BatchSize 1)[0]
-            & $addResult 'Regelgruppe' $g.Name $(if ($res.Ok) { 'OK' } else { 'FEHLER' }) "[$($res.Code)] $($res.Message)"
+            else {
+                $item = [pscustomobject]@{ Key = $g.Name; Xml = (New-RuleGroupXml $g.Name $wanted) }
+                $res  = @(Set-XgsObject -Tag FirewallRuleGroup -Items @($item) -BatchSize 1)[0]
+                $what = 'angelegt'
+            }
+            & $addResult 'Regelgruppe' $g.Name $(if ($res.Ok) { 'OK' } else { 'FEHLER' }) "$what [$($res.Code)] $($res.Message)"
             Write-XgsLog "Regelgruppe $($g.Name): [$($res.Code)] $($res.Message)" $(if ($res.Ok) { 'OK' } else { 'ERROR' })
         }
     }
